@@ -1,0 +1,37 @@
+<script>
+/* FormComplete - Umbraco Utility Script */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.umbraco = (function() {
+
+	function init() {
+		
+		var containers = document.querySelectorAll('div.umbraco-forms-form');
+		containers.forEach(function(container){
+			var form = container.querySelector('form');
+			if (!container.id || !form) {return}
+			
+			/* If the form does not have an ID, assign one, then reinitialize FormComplete. */
+			if (!form.id) {
+				form.id = container.id + '_form';
+				window._zi_fc.fcRetrigger()
+			}
+
+			/* Listen for Submit event through JQuery. */
+			$(form).on('submit', function(e) {
+				var validator = $(form).data('validator');/* Get validator object. */
+				if (validator && $(form).valid() && _zi_fc && _zi_fc.fcTriggerSubmit) {_zi_fc.fcTriggerSubmit()}
+			})
+			
+		})
+		
+	}
+
+	/* Lazy-load initialize utility script. */
+	document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', init) : init();
+	document.readyState === 'complete' ? init() : window.addEventListener('load', function() {init()});
+	
+	return {version: 1}
+
+})();
+</script>
