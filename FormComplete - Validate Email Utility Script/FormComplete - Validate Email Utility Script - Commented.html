@@ -1,0 +1,128 @@
+<script>
+/* FormComplete - Validate Email Utility Script */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.validateEmail = (function() {
+	
+	var debouncer, debounceDelay = 500;
+
+	/* Returns all form elements by selector in all contexts. */
+	function getForms(selector) {
+		var iframes = [].slice.call(document.querySelectorAll('iframe:not([src]), iframe[src=""]'));
+		var contexts = [document];iframes.forEach(function(iframe) {contexts.push(iframe.contentDocument || iframe.contentWindow.document)});
+		var forms = [];contexts.forEach(function(context) { try { [].forEach.call(context.querySelectorAll(selector), function(form) {forms.push(form)}) } catch(e) {} });
+		return forms;
+	}
+
+	/* Returns field selector if mapped or null. */
+	function getFieldSelector(settings, fieldType) {
+		var fieldName = null;
+		settings.inputs.some(function(input) {if (input.mappedField === fieldType) {fieldName = input.nameAttr;return true}});
+		return fieldName ? 'input[name="' + fieldName + '"]' : null;
+	}
+
+	/* Initialize - FormComplete onReady callback occured. Attaches mutation observer to email field. */
+	function init(settings) {
+		var emailFieldSelector = getFieldSelector(settings, 'email');
+		getForms(settings.selector).forEach(function(form){
+
+			var emailField = form.querySelector(emailFieldSelector);
+			if (!emailField) {return}
+
+			/* Attach observer to email field to watch for NeverBounce Status change. */
+			(new MutationObserver(function (mutations) {
+				mutations.forEach(function(mutation) { onNeverBounceUpdate(form, mutation) })
+			})).observe( emailField, {attributes:true, attributeFilter:['data-zi-neverbounce-status']} );
+
+		})
+	}
+
+	/* Fallback method if Free Email field is unpopulated. Returns 'Yes' or 'Unknown'. */
+	function _isFreeEmail(emailAddress) {
+		var freeDomains = [
+			'10minutemail.com','126.com','163.com',
+			'aim.com','aol.com','att.net',
+			'bellsouth.net','blueyonder.co.uk','btinternet.com',
+			'charter.net','comcast.net','cox.net',
+			'daum.net','dispostable.com',
+			'earthlink.net','excite.com',
+			'fastmail.fm','freeserve.co.uk',
+			'gawab.com','getnada.com','gmail.com','gmx.com','guerrillamail.com',
+			'hanmail.net','hotmail.com','hushmail.com',
+			'icloud.com','inbox.com','interia.pl',
+			'live.com','lycos.com',
+			'mac.com','mail.com','mailfence.com','mailinator.com','mailnesia.com','me.com','msn.com','myway.com',
+			'naver.com','netscape.net','ntlworld.com',
+			'o2.co.uk','onet.pl','outlook.com',
+			'protonmail.com',
+			'rediffmail.com','rogers.com',
+			'sbcglobal.net','seznam.cz','shaw.ca','sina.com','sky.com','spamgourmet.com',
+			't-online.de','talktalk.net','temp-mail.org','tiscali.co.uk','trashmail.com','tutanota.com',
+			'verizon.net','virginmedia.com',
+			'web.de','wp.pl',
+			'yahoo.com','yandex.com','yopmail.com'
+		];
+		return freeDomains.indexOf(emailAddress.split('@').pop()) !== -1 ? 'Yes' : 'Unknown';
+	}
+
+	/* Handle dispatching custom events. Polyfill for older browsers. */
+	function dispatchCustomEvent(eventName, detail) {
+		var e, bubbles = false, cancelable = false;
+		if (typeof CustomEvent === 'function') {e = new CustomEvent(eventName, { bubbles:bubbles, cancelable:cancelable, detail:detail })}
+		else {e = document.createEvent('CustomEvent');e.initCustomEvent(eventName, bubbles, cancelable, detail)}
+		document.dispatchEvent(e)
+	}
+
+	/* Fires immediatly after NeverBounce Status has updated. Dispatches 'neverBounceUpdated' event. */
+	function onNeverBounceUpdate(form, mutation){
+		var neverBounceStatus = mutation.target.getAttribute('data-zi-neverbounce-status');
+		if (!neverBounceStatus) {return}
+		clearTimeout(debouncer);
+		debouncer = setTimeout(function() { dispatchCustomEvent('neverBounceUpdated', { neverBounceStatus:neverBounceStatus, form:form, emailField:mutation.target }) }, debounceDelay)
+	}
+
+	/* Fires immediatly after enrichment. Dispatches 'formEnriched' event and sets data-zi-free-email attribute on email field. */
+	function onEnrich(settings) {
+
+		var emailFieldSelector = getFieldSelector(settings, 'email');
+		var freeEmailFieldSelector = getFieldSelector(settings, 'freeEmail');
+
+		getForms(settings.selector).forEach(function(form){
+
+			var emailField = form.querySelector(emailFieldSelector);
+			if (!emailField) {return}
+
+			var freeEmailField = form.querySelector(freeEmailFieldSelector);
+			if (!freeEmailField) {return}
+
+			var isFreeEmail = freeEmailField.value || _isFreeEmail(emailField.value);
+			emailField.setAttribute('data-zi-free-email', isFreeEmail);
+
+			dispatchCustomEvent('formEnriched', { isFreeEmail:isFreeEmail, form:form, emailField:emailField });
+
+		})
+		
+	}
+
+	try {
+
+		/* Listen for onReady callback to run init method. */
+		var onReadyClone = window._zi_fc.onReady;
+		window._zi_fc.onReady = function(data) {
+			if (typeof onReadyClone === 'function') {onReadyClone.bind(this)(data)}
+			init(this)
+		}
+
+		/* Listen for onMatch callback to run init method. */
+		var onMatchClone = window._zi_fc.onMatch;
+		window._zi_fc.onMatch = function(data) {
+			if (typeof onMatchClone === 'function') {onMatchClone.bind(this)(data)}
+			onEnrich(this)
+		}
+
+	} catch {}
+	
+	return {version: 1}
+
+})();
+</script>
