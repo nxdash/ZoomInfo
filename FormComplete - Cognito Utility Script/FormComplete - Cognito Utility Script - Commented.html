@@ -1,0 +1,89 @@
+<script>
+/* FormComplete - Cognito Utility Script - Version 1 */
+
+/* Define FormComplete objects. */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.cognito = function() {
+
+	try {
+		
+		/* Define interval and timeout durations. */
+		var runIntervalMs = 1000;
+		var timeoutMs = 10000;
+		
+		/* Run every 250ms. */
+		var intervalId = setInterval( updateForms, runIntervalMs );
+
+		/* Stop running after 4000ms. */
+		setTimeout( function() { clearInterval(intervalId) }, timeoutMs );
+
+
+	} catch (err) {console.error('FormComplete utility script encountered an error.', err)}
+
+	function updateForms() {
+		
+		/* Locate each Cognito form. */
+		document.querySelectorAll('form.cog-form').forEach( form => {
+			
+			if (form.hasAttribute('data-fc-ready')) {return}
+			form.setAttribute('data-fc-ready', '');
+			
+			/* Check if form has ID already with a value, if not, then assign ID. */
+			if (!form.hasAttribute('id') || form.getAttribute('id').trim() === '') {assignFormId(form)}
+			
+			/* Assign field names. */
+			assignFieldNames(form);
+
+		})
+		
+	}
+
+	function assignFormId(form){
+
+		/* Locate embed script with data-form defined. */
+        var script = form.parentElement.querySelector('script[data-form]');
+		if (!script) {return}
+
+		/* Get Form ID. */
+		var id = script.getAttribute('data-form') || null;
+		if (!id) {return}
+
+		/* Assign Form Id. */
+		form.setAttribute('id', 'cog-' + id);
+
+	}
+
+	function assignFieldNames(form){
+
+		/* Apply Name attribute for each input and select field. */
+		form.querySelectorAll('.cog-field input, .cog-field select').forEach( field => {
+			
+			/* Skip if name already defined. */
+			if (field.hasAttribute('name') && field.getAttribute('name').trim() !== '') {return}
+			
+			/* Find field label. */
+			var label = field.closest('.cog-field').querySelector('label');
+			if (!label) {return}
+			
+			/* Get only text within label. Split text by linebreaks and keep only first portion. Trim any whitespaces. */
+			var label_value = label.innerText.split('\n')[0].trim() || null;
+			if (!label_value) {return}
+			
+			/* Using label value, replace any spaces with underscores and make lowercase. */
+			var field_name = label_value.replace(/\s+/g, '_').toLowerCase();
+			
+			/* Assign Name attribute */
+			field.setAttribute('name', field_name);
+			
+		})
+
+	}
+
+	return {version: 1}
+
+};
+
+/* Run Cognito Utility Script when page has loaded. */
+document.readyState === 'complete' ? window._zi_fc.utility.cognito() : window.addEventListener('load', function(){window._zi_fc.utility.cognito()});
+</script>
