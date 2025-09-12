@@ -1,0 +1,245 @@
+<script>
+/* FormComplete - Drupal Utility Script v3*/
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.drupal = (function() {
+
+	var messageError = 'FormComplete utility script encountered an issue...';/* Define console error message. */
+	if (window._zi_fc.utility.drupal && window._zi_fc.utility.drupal.version != version) {console.warn('FormComplete utility script warning...\nAn older version of the Drupal utility script is present on this page.')}/* If an older version of this utility script is found, write to Console. */
+
+	function reinit(wrapperSelector) {
+
+		if (window._zi_fc.utility.formShortening) {window._zi_fc.utility.formShortening.init()} /* Re-initialize Form Shortening Utility Script, if available. This will help ensure fields are not shown on form validation failure. */
+
+		window._zi_fc.fcRetrigger();/* Reinitialize FormComplete. */
+
+		var formNodes = wrapperSelector ? document.querySelectorAll(wrapperSelector + ' form') : document.querySelectorAll('.webform-ajax-form-wrapper[id] form:not([data-form-id]');
+		formNodes.forEach(function(formNode){/* Iterate over each Webform found. */
+			formNode.setAttribute('data-form-id', formNode.closest('.webform-ajax-form-wrapper').id)/* Add data-form-id attribute to form with a value equaling the form wrapper ID to be used in mapping. */
+		});
+
+	}
+
+	function getFieldDetails(formNode, fieldName) {
+
+		var field = formNode.querySelector('[name="' + fieldName + '"]');/* Get field. */
+		if (!field) {return false}/* If field not found, skip. */
+		if (field.nodeName !== 'SELECT') {return false}/* If field is not a Select element, skip. */
+
+		var fieldset = field.closest('fieldset') || null;/* Get fieldset node. */
+		fieldset = fieldset && fieldset.parentNode.nodeName === 'FIELDSET' ? fieldset.parentNode : fieldset;/* Get outermost fieldset node. */
+		if (!fieldset) {return false}/* If fieldset not found, skip. */
+
+		/* Return useful details about field. */
+		return {
+			'fieldName': fieldName,
+			'field': field,
+			'fieldset': fieldset,
+			'preventEnrich': preventEnrich.includes(fieldName),/* Can the field be enriched? */
+			'isChoice': field.closest('.choices') ? true : false/* Determine if field is a Choice list or Dropdown. */
+		};
+		
+	}
+	
+	function unselectOption(fieldDetails) {
+
+		if (fieldDetails.isChoice) {
+
+			/* Dispatch mousedown event on first option in Choices which is the default value. */
+			fieldDetails.fieldset.querySelector('.choices__item[data-id="1"]').dispatchEvent(new Event('mousedown'))
+			
+		} else {
+			
+			/* Update the field UI, update the field value and dispatch change event on field to trigger update to default value. */
+			var toggle = fieldDetails.fieldset.querySelector('.dropdown-toggle');
+			toggle.classList.add('choices__placeholder');
+			toggle.innerHTML = '- None -';
+			fieldDetails.field.value = '';
+			fieldDetails.field.dispatchEvent(new Event('change'));
+
+		}
+		
+	}
+
+	function selectOption (fieldDetails, fieldValue) {
+
+		var fieldOption = null;/* Store the field option element. */
+
+		if (fieldValue == undefined) {unselectOption(fieldDetails)}/* If no value for field unselect any previously selected option. */
+		else {/* If a value was received for field... */
+			fieldOption = fieldDetails.isChoice ? fieldDetails.fieldset.querySelector(".choices__item--selectable[data-value='" + fieldValue + "']") : fieldDetails.fieldset.querySelector(".area-dropdown-item[id='" + fieldValue + "']");/* Get option, if it exists. */
+			fieldOption = fieldOption || getOption(fieldDetails, fieldValue);/* Locate option by exact value. If not found, run getOption. */
+		}
+		
+		if (fieldOption) {fieldOption.dispatchEvent(new Event( fieldDetails.isChoice ? 'mousedown' : 'click' ))}/* If option is found... Select option by dispatching event based on element type. */
+		else {preventEnrich.push(fieldDetails.fieldName)}/* If option is not found... Add field to preventEnrich array. */
+
+		fieldDetails.field.setAttribute('data-zi-input-enriched', fieldOption ? 'true' : 'false');/* Set zi-input-enriched attribute value. */
+		[fieldDetails.fieldset].concat(Array.prototype.slice.call(fieldDetails.fieldset.querySelectorAll('fieldset, [data-zi-field-enriched]'))).forEach(function(node) {/* Iterate over each fieldset for field and any other element with attribute. */
+			node.setAttribute('data-zi-field-enriched', fieldOption ? 'true' : 'false')/* Set zi-field-enriched attribute value. */
+		});
+
+		fieldDetails.fieldset.style.display = fieldOption ? 'none' : '';/* Hide or Show field container. */
+		if (!fieldOption && fieldValue) {console.error(messageError + '\nThe value: "' + fieldValue + '" was not found in field "' + fieldDetails.fieldName + '".')}/* If option is not found and a value was defined, write error to Console. */
+
+	}
+
+	function getOption(fieldDetails, fieldValue) {
+
+		/* If value is numeric, check if value is within an option's range. */
+		if (typeof fieldValue === 'number' && isFinite(fieldValue)) {return getOptionByRange(fieldDetails, fieldValue)}
+
+		/* Attempt to get option by option mapping. */
+		return getOptionByMap(fieldDetails, fieldValue);
+
+	}
+
+	function getOptionByRange(fieldDetails, fieldValue) {
+
+		var optionInRange = null;/* Store option element to return. */
+
+		/* Get available options and iterate over each until a match is found. */
+		(Array.prototype.slice.call(fieldDetails.isChoice ? fieldDetails.fieldset.querySelectorAll(".choices__item--selectable[data-value]") : fieldDetails.fieldset.querySelectorAll(".area-dropdown-item[id]"))).some(function (fieldOption) {
+
+			var optionValue = fieldDetails.isChoice ? fieldOption.getAttribute('data-value') : fieldOption.innerHTML;/* Get option value. */
+			var optionType = optionValue.includes('-') ? 'fixed' : optionValue.includes('+') ? 'interval' : 'unknown';/* Define option type. If option value has two numbers with a dash between, then range, if the option has a plus symbol and a number, then interval, otherwise unknown. */
+
+			if (optionType == 'fixed') {
+				
+				var parts = optionValue.includes('-') && optionValue.replace(/[,\s.]/g, '').split('-', 2);/* Parse min and max values. */
+				if (parts.length < 2) {return false}/* If there's less than 2 parts, skip. */
+
+				var min = parseInt(parts[0]);/* Get min value. */
+				var max = parseInt(parts[1]);/* Get max value. */
+				if (isNaN(min) || isNaN(max)) {return false}/* If min or max is not numbers. Skip. */
+
+				if (fieldValue >= min && fieldValue <= max) {/* If value is between allowed range... */
+					optionInRange = fieldOption;/* Update optionInRange. */
+					return true/* Stop iterating. */
+				}
+
+			}
+
+			if (optionType == 'interval') {
+
+				var min = parseInt(optionValue.replace(/[^\d.-]/g, ''));/* Parse min value. */
+				if (fieldValue >= min ) {/* If value is atleast minimum value... */
+					optionInRange = fieldOption;/* Update optionInRange. */
+					return true/* Stop iterating. */
+				}
+
+			}
+
+		});
+		
+		return optionInRange
+
+	}
+
+	function getOptionByMap(fieldDetails, fieldValue) {
+		
+		var map = [];/* Define map array. */
+		
+		/* Define normalization map for picklist field. */
+		map['industry[select]'] = {
+			'ZI Value Here': 'Picklist Value Here',
+		};
+		
+		var optionMapped = null;/* Store option element to return. */
+		
+		/* Get available options and iterate over each until a match is found. */
+		(Array.prototype.slice.call(fieldDetails.isChoice ? fieldDetails.fieldset.querySelectorAll(".choices__item--selectable[data-value]") : fieldDetails.fieldset.querySelectorAll(".area-dropdown-item[id]"))).some(function (fieldOption) {
+
+			var optionValue = fieldDetails.isChoice ? fieldOption.getAttribute('data-value') : fieldOption.innerHTML;/* Get option value. */
+			
+			if (map[fieldDetails.fieldName] && map[fieldDetails.fieldName][fieldValue] == optionValue) {/* If field is found as array index and has an object property matching the FormComplete value... */
+				optionMapped = fieldOption;/* Update option element to return. */
+				return true/* Stop iterating. */
+			}
+		
+		});
+		
+		return optionMapped;
+		
+	}
+
+	try {
+		
+		var preventEnrich = [];/* Define place to store fields that should not be enriched. */
+		
+		document.head.appendChild(Object.assign(document.createElement('style'), {/* Inject CSS rules to supersede default rules for Form Shortening. */
+			id: 'fc_style',
+			innerHTML: '[data-zi-mapped-form] fieldset[style*="display: none"], [data-zi-mapped-form] fieldset:has(.choices__inner[style*="display: none"]) {display: none !important}' 
+		}));
+
+		document.querySelectorAll('.webform-ajax-form-wrapper[id] form:not([data-form-id]').forEach(function(formNode){/* Iterate over each Webform form found. */
+			formNode.setAttribute('data-form-id', formNode.closest('.webform-ajax-form-wrapper').id)/* Add data-form-id attribute to form with a value equaling the form wrapper ID to be used in mapping. */
+		});
+
+		var onReadyClone = window._zi_fc.onReady;/* Store current onReady callback. */
+		window._zi_fc.onReady = function(data) {/* Listen for FormComplete's onReady callback. */
+			
+			if (typeof onReadyClone === 'function') {onReadyClone(data)}/* If onReady clone is a function, run it. */
+
+			document.querySelectorAll(data.formSelector).forEach(function(formNode){/* Iterate over each form found matching FormComplete form selector. */
+				var wrapper = formNode.closest('.webform-ajax-form-wrapper');/* Get Webform form wrapper. */
+				if (!wrapper) {return}/* If form wrapper not found, stop. */
+				wrapper.setAttribute('data-fc', '')/* Apply data-fc attribute to form wrapper. */
+			})
+
+		};
+
+		var onMatchClone = window._zi_fc.onMatch;/* Store current onMatch callback. */
+		window._zi_fc.onMatch = function(data) {/* Listen for FormComplete's onMatch callback. */
+
+			if (typeof onMatchClone === 'function') {onMatchClone(data)}/* If onMatch clone is a function, run it. */
+
+			var formNode = document.querySelector(this.selector);/* Get form element. */
+			if (!formNode) {return}/* If form not found, stop. */
+
+			for (var fieldName in data) {/* Iterate over each field-value pair. */
+				if (!data.hasOwnProperty(fieldName)) {continue}/* Check if the current property belongs to the object itself, not its prototype chain. */
+				
+				var fieldDetails = getFieldDetails(formNode, fieldName);/* Get details on picklist field. */
+				if (!fieldDetails || fieldDetails.preventEnrich) {continue}/* If getting details failed or field cannot be enriched, skip. */
+
+				var optionSelected = selectOption (fieldDetails, data[fieldName]);/* Select option, if found. */
+
+			}
+
+		};
+
+		jQuery(document).ajaxComplete(function(e, x, s) {/* Listen for form submission attempts. */
+			
+			var error = null, wrapperSelector = null;
+			
+			if (x.status === 200 && x.responseText) {/* Only process successful calls with response text. */
+				x.responseJSON.forEach(function(webform){/* Parse the response and review each webform object. */
+					if (webform.command == 'insert' && webform.selector) {wrapperSelector = webform.selector}/* Store the wrapper selector. */
+					if (webform.command == 'announce' && webform.text.includes('error')) {error = true}/* Was an error was announced? */
+				})
+			}
+
+			var wrapperNode = document.querySelector(wrapperSelector);/* Get wrapper if present. */
+			if (!wrapperNode || !wrapperNode.hasAttribute('data-fc') || !wrapperNode.querySelector('form')) {return}/* If wrapper not present or doesn't have data-fc attribute or does not contain a form, stop. */
+
+			if (error) {/* If error occured, reinitialize utility script and FormComplete. Delay to allow form rendering to complete, then stop. */
+				setTimeout(function(){reinit(wrapperSelector)}, 1);
+				return
+			}
+
+			window._zi_fc.fcTriggerSubmit();/* No error occured. Form submission was successful. Mark as submission in FormComplete. */
+
+		})
+
+	} catch (e) {console.error(messageError, e)}
+
+    return {
+		version: 3,
+		selectOption: selectOption,
+		unselectOption: unselectOption,
+		reinit: reinit
+	}
+
+})();
+</script>
