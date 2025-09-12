@@ -1,0 +1,128 @@
+<script>
+/* FormComplete Accessability Utility Script */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.accessability = (function() {
+
+	/* Configurations */
+	var settings = {
+		verbosityLevel: 'low',
+		tone: 'polite',
+		translations: {
+			en: {
+				verbosityLow: '% [field was|fields were] added to the form.',
+				verbosityHigh: 'The following [field was|fields were] added: %'
+			},
+		}
+	};
+	
+	/* Use default properties if not defined or invalid values. */
+	settings.verbosityLevel = ['low', 'high'].includes(settings.verbosityLevel) ? settings.verbosityLevel : 'high';
+	settings.tone = ['polite', 'assertive'].includes(settings.tone) ? settings.tone : 'polite';
+
+	/* Get language based on site, use browser preferences as fallback. */
+	var lang = document.documentElement.lang || navigator.language || navigator.userLanguage;
+	var announceMessage = settings.translations[lang][settings.verbosityLevel == 'high' ? 'verbosityHigh' : 'verbosityLow'];
+	if (!announceMessage) {return console.error('FormComplete Utility Script error occured.\nMissing accessability translations.', settings.translations[lang], {lang, settings})}
+
+	/* Define storage for form details and Announcer attributes for later use. */
+	var forms = {};
+	var announcerAttributes = {
+		'aria-live': settings.tone,
+		'name': 'fcAnnouncer',
+		'style': 'position:absolute;left:-999999px;overflow:hidden;height:1px;width:1px'
+	};
+
+	function getContext() {
+		var contexts = [document];
+		document.querySelectorAll('iframe:not([src]), iframe[src=""]').forEach(function(i){
+			try {contexts.push(i.contentDocument || i.contentWindow.document)} catch (e) {}
+		});
+		return contexts
+	}
+
+	function getFieldContainer(el) {
+		if (el.parentElement.querySelectorAll('input, select').length > 1) {return el}
+		return getFieldContainer(el.parentElement)
+	}
+
+	function handleAnnounce(announcer, fields) {
+
+		var totalFields = Array.isArray(fields) ? fields.length : 0;
+		if (totalFields === 0) {return}
+		var messageDetails = settings.verbosityLevel == 'low' ? totalFields : fields.join(', ');
+
+		announcer.textContent = '';/* Clear to help trigger screen reader. */
+		setTimeout(function() {
+			announcer.textContent = announceMessage
+				.replace(/\[([^|]+)\|([^\]]+)\]/, function( _, singular, plural ) { return totalFields > 1 ? plural : singular })
+				.replace('%', messageDetails)
+		}, 10)/* Delay to allow DOM to register change. */
+
+	}
+
+	var onReadyClone = window._zi_fc.onReady;/* Clone onReady callback, if one is defined. */
+	window._zi_fc.onReady = function(data) {
+
+		if (typeof onReadyClone === 'function') {onReadyClone.call(this, data)}/* If onReady was previously defined, call this logic first. */
+		if (this.formShorteningEnabled !== true) {return}/* Check mapping, if Form Shortening is disabled, skip. */
+
+		var mappingID = this._id;
+		var formSelector = this.selector;
+		var fieldNames = this.inputs.filter(function(i){return i.mappedField != 'email'}).map(function(i) {return i.nameAttr});
+
+		var formCount = 0;
+		forms[mappingID] = [];
+		getContext().forEach(function(context){
+			context.querySelectorAll(formSelector).forEach(function(form){
+
+				/* Add Announcer. */
+				var e = document.createElement('div');
+				for (var att in announcerAttributes) { if (announcerAttributes.hasOwnProperty(att)) { e.setAttribute(att, announcerAttributes[att]) } }
+				form.appendChild(e);
+
+				/* Store form details. */
+				forms[mappingID][formCount] = { form:form, announcer:e, fields:[] };
+
+				/* Generate list of fields that are not of type hidden that are mapped by FormComplete and attempt to get announce text from label or placeholder. */
+				fieldNames.forEach(function(fieldName){
+					var field = form.querySelector('[name="' + fieldName + '"]');
+					if (!field || field.getAttribute('type') == 'hidden') {return} /* Exclude hidden type fields from being announced. */
+					var announceText = (getFieldContainer(field).querySelector('label') || {}).innerText || field.getAttribute('placeholder') || '';/* Announce field's label text or if not available, placeholder, or do not announce field name. */
+					forms[mappingID][formCount]['fields'].push({field,announceText});
+				});
+
+				formCount++
+				
+			})
+		})
+
+	};
+
+	var onMatchClone = window._zi_fc.onMatch;/* Clone onMatch callback, if one is defined. */
+	window._zi_fc.onMatch = function(data) {
+
+		if (typeof onMatchClone === 'function') {onMatchClone.call(this, data)} /* If onMatch was previously defined, call this logic first. */
+
+		if (!forms[this._id]) {return} /* If mapping not stored, Form Shortening was not enabled and announcing is not needed. */
+
+		forms[this._id].forEach(function(formDetails){
+
+			if ( !formDetails['form'] || !formDetails['announcer'] ) {return} /* If form or announcer not in DOM, skip. */
+
+			var announceFields = [];/* Store Announce text for each field that was made visible by FormComplete. */
+			formDetails['fields'].forEach(function(fieldDetails){/* Check each mapped field... */
+				if (!fieldDetails.field || fieldDetails.field.getAttribute('data-zi-input-enriched') == 'true') {return} /* If field does not exist in DOM or was enriched, do not announce. */
+				announceFields.push(fieldDetails.announceText)
+			});
+
+			handleAnnounce(formDetails['announcer'], announceFields) /* Call handler to generate and announce message. */
+
+		})
+
+	}
+	
+	return {version:1, forms:forms}
+	
+})();
+</script>
