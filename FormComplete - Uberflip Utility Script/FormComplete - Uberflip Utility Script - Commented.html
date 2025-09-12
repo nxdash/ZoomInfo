@@ -1,0 +1,104 @@
+<script>
+/* FormComplete - Uberflip Utility Script v3 */
+
+/* Ensure _zi_fc object exists and define uberflip method. */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.uberflip = (function() {
+
+	/* Method to assign form ID and field names. */
+	function readyForm(container) {
+
+		/* Get CTA ID from container. */
+		var id = container.getAttribute('data-cta-id');
+		if (!id) {return}
+
+		/* Locate each field. */
+		container.querySelectorAll('input[data-mapping], select[data-mapping]').forEach(function(field){
+
+			/* Assign field a Name attribute if one is not set using the data-mapping attribute's value. */
+			if (field.hasAttribute('name')) {return}
+			field.setAttribute('name', field.getAttribute('data-mapping'))
+
+		});
+		
+		/* Assign form ID. */
+		var formNode = container.querySelector('form');
+		if (!formNode) {return}
+		formNode.setAttribute('id', id);
+
+	}
+
+	try {
+	
+		/* Reinitialize Immediatly? */
+		var reinit = false;
+
+		/* Locate all elements with class 'cta-form'. */
+		document.querySelectorAll('.cta-form').forEach(function(container) {
+			
+			/* Locate field container. */
+			var fieldContainer = container.querySelector('.hidden-cta-fields');
+			if (!fieldContainer) {return}
+
+			/* Ready form if mapping in app. */
+			if (window.location.hostname.endsWith('zoominfo.com')) {
+
+				/* Ready form. */
+				readyForm(fieldContainer);
+
+				console.info('Auto Mapping mode detected. Form ready!');
+
+			}
+			
+			/* Check if fields already visible */
+			if (fieldContainer.classList.contains('fields-revealed')) {
+				
+				/* Ready form. */
+				readyForm(fieldContainer);
+
+				/* Reinitialize Immediatly! */
+				reinit = true;
+				
+				/* Prevent further processing. */
+				return;
+
+			}
+			
+			/* Create observer for hidden field container. */
+			var observer = new MutationObserver(function(mutationsList, observer) {
+				var fieldContainer = mutationsList[0].target;
+				if (fieldContainer.classList.contains('fields-revealed')) {
+
+					/* Disconnect observer. */
+					observer.disconnect();
+					
+					/* Ready form. */
+					readyForm(fieldContainer);
+
+					/* Reinitialize FormComplete. */
+					window._zi_fc.fcRetrigger();
+
+				}
+			});
+
+			/* Attach observer to hidden field container. */
+			observer.observe(fieldContainer, { attributes:true, attributeFilter:['class'] });
+
+		});
+		
+		/* Reinitialize. */
+		if (reinit === true) {
+			window._zi_fc.fcRetrigger();
+		}
+		
+	} catch (err) {console.error('FormComplete utility script encountered an error.', err)}
+	
+	return {version: 3}
+
+});
+
+/* Check document readiness and attach event listener accordingly. */
+document.readyState === 'complete' ? _zi_fc.utility.uberflip() : window.addEventListener('load', function() {_zi_fc.utility.uberflip()});
+
+</script>
