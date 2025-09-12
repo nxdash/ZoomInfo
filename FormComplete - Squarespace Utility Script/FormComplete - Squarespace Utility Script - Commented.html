@@ -1,0 +1,66 @@
+<script>
+/* FormComplete - Squarespace Utility Script - Version 3 */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.squarespace = (function() {
+
+	/* Array to hold debug details on which fields had Name attributes assigned. */
+	var namesApplied = [];
+	var formIDsApplied = [];
+
+	function init() {
+
+		/* Locate all forms within sqs-block-form elements. */
+		document.querySelectorAll('.sqs-block-form form').forEach(function(formNode) {
+		
+			try {
+		
+				/* Get true ID and assign data-form-id attribute, if needed. */
+				if (!formNode.hasAttribute('data-form-id')) {
+					var submitBlock = formNode.closest('.sqs-block-form').querySelector('.sqs-form-block-submission-html, .sqs-form-block-context');
+					if (submitBlock && submitBlock.id) {
+						
+						/* Extract last alphanumeric segment of ID, using - as delimiter. */
+						var formid = 'sqsForm_' + submitBlock.id.split('-').pop();
+						formNode.setAttribute('data-form-id', formid)
+						
+						/* Log change in debug. */
+						formIDsApplied.push({'form': formNode, 'id': formid});
+
+					}
+				}
+				
+				/* Locate all input and select elements that do not have a name defined. */
+				formNode.querySelectorAll('input:not([name]), select:not([name])').forEach(function(fieldNode) {
+					
+					/* Locate the label element. */
+					var labelNode = fieldNode.closest('.form-item').querySelector("label.title span:first-child, legend.title span:first-child");
+
+					/* Get value for field name. Use ID if no label present. */
+					var fieldName = labelNode ? labelNode.innerHTML.trim().replace(/\s+/g, '-').toLowerCase() : fieldNode.id;
+
+					/* Assign Name attribute. */
+					fieldNode.setAttribute( 'name', fieldName );
+					
+					/* Log field name change. */
+					namesApplied.push({ fieldNode, fieldName });
+
+				})
+				
+			} catch(err) {console.error('FormComplete utility script encountered an error.', err)}
+
+		})
+	
+	}
+
+    return {
+		'version': 3,
+		'debug': {formIDsApplied, namesApplied},
+		init
+	}
+
+})();
+
+/* Run logic  */
+document.readyState === 'complete' ? window._zi_fc.utility.squarespace.init() : window.addEventListener('load', function(){window._zi_fc.utility.squarespace.init()})
+</script>
