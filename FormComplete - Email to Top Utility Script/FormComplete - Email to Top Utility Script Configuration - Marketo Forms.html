@@ -1,0 +1,13 @@
+<script>
+	/* FormComplete - Email to Top Utility Script */
+	/* Configurations - Marketo - Run logic when Marketo has readied any form */
+	window.MktoForms2 = window.MktoForms2 || {};
+	MktoForms2.whenReady(function (form) {
+		var formId = form.getFormElem()[0].id;
+		window._zi_fc.utility.emailToTop({
+			formSelector: 'form[id="' + formId + '"]',
+			emailSelector: 'auto',
+			fieldContainer: '.mktoFormRow',
+		})
+	});
+</script>

@@ -1,0 +1,14 @@
+<script>
+	/* FormComplete - Email to Top Utility Script */
+	/* Configurations - Generic - Run logic on page load event */
+	window._zi_fc.utility.emailToTopConfig = function () {
+		var settings = {
+
+			formSelector: 'form',
+			emailSelector: 'auto',
+			fieldContainer: '.field-container',
+
+		};
+		document.readyState === 'complete'?window._zi_fc.utility.emailToTop(settings):window.addEventListener('load', function(n) {window._zi_fc.utility.emailToTop(settings)});
+	}();
+</script>

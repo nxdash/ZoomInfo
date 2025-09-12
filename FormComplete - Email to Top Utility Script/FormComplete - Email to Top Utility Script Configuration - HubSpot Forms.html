@@ -1,0 +1,12 @@
+<script>
+	/* FormComplete - Email to Top Utility Script */
+	/* Configurations - HubSpot - Run logic when HubSpot has readied any form */
+	window.addEventListener('message', e => { if(e.data.type === 'hsFormCallback' && e.data.eventName === 'onFormReady') {
+		var formId = e.data.id;
+		window._zi_fc.utility.emailToTop({
+			formSelector: 'form[data-form-id="' + formId + '"]',
+			emailSelector: 'auto',
+			fieldContainer: '.hs-form-field',
+		})
+	} });
+</script>

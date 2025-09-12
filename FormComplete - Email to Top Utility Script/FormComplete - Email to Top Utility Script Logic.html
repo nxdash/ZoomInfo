@@ -1,0 +1,42 @@
+<script>
+	/* FormComplete - Email to Top Utility Script v2 */
+	/* Logic */
+	window._zi_fc = window._zi_fc || {};
+	window._zi_fc.utility = window._zi_fc.utility || {};
+	window._zi_fc.utility.emailToTop = function ({ formSelector, emailSelector, fieldContainer }) {
+
+		try {
+			
+			/* Update email selector if auto is defined */
+			emailSelector = (emailSelector === 'auto') ? ['name', 'id', 'placeholder', 'type'].flatMap(attribute => ['email', 'Email'].map(variation => `[${attribute}*="${variation}"]`)).join(', '):emailSelector;
+
+			/* Move email container to top of form */
+			var moveContainer = function (formNode) {
+				var emailField = formNode.querySelector(emailSelector);
+				var emailContainer = emailField && emailField.closest(fieldContainer);
+				if (emailContainer) {emailContainer.parentNode.insertBefore(emailContainer, formNode.firstChild)}
+			};
+
+			/* Get array of forms */
+			var getForms = function (context) {context.querySelectorAll(formSelector).forEach(moveContainer)};
+			
+			/* Get array of iframes in document */
+			var iframeNodes = Array.from(document.querySelectorAll('iframe')).filter(function (iframe) {
+				return !iframe.hasAttribute('src') || (iframe.contentDocument && iframe.contentDocument.body && iframe.contentDocument.body.innerHTML.trim() === '');
+			});			
+
+			/* Get forms directly on page */
+			getForms(document);
+
+			/* Get forms within iFrames */
+			iframeNodes.forEach(function(iframeNode){getForms(iframeNode.contentDocument)});
+			
+			/* Reinitialize FormComplete */
+			window._zi_fc.fcRetrigger();
+
+		} catch (err) {console.error('An error occurred:', err)}
+		
+		return {version:1}
+
+	};
+</script>
