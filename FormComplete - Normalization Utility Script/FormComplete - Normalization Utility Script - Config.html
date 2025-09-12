@@ -1,0 +1,115 @@
+<script>
+/* FormComplete - Normalization Utility Script - Configuration Examples */
+
+
+/* Make 'First Name' fully uppercase. */
+window._zi_fc.utility.normalize.set('firstName', function(data){
+	return data.fieldValue.toUpperCase()
+});
+
+
+/* Select Contact Country by option text instead of option value. Case-insensitive. Useful for Pardot picklist fields. */
+window._zi_fc.utility.normalize.set('contactCountry', function(data){
+
+    var match = Array.prototype.find.call(data.field.options, function(opt) {return opt.text.toLowerCase() === data.fieldValue.toLowerCase()});
+    return match ? match.value : null;
+
+});
+
+
+/* Automatically normalize Number of Employees fields. */
+window._zi_fc.utility.normalize.set('companyEmployees', function(data){
+
+	/* Update bounds and interval to help identify a range option vs an interval or max value.  */
+	var bounds = '-', interval = '+', min, max;
+    var match = Array.prototype.find.call(data.field.options, function(opt) {
+		if (opt.value.indexOf(bounds) > -1) {
+			var range = opt.value.split(bounds);for( var i = 0; i <range.length; i++ ) {range[i] = parseInt(range[i])}
+			min = range[0];
+			max = range[1];
+		} else {
+			min = parseInt(opt.value.replace(interval, ''), 10);
+			max = Infinity;
+		}
+		if (data.fieldValue >= min && data.fieldValue <= max) {return true}
+	});
+    return match ? match.value : null
+
+});
+
+
+/* Define each ZI State value to normalzie to align with the form's State option values. Alpha-2 example for US and CA states and provinces. */
+window._zi_fc.utility.normalize.set('companyState', {
+
+	/* CA Provinces */
+	'Alberta': 'AB',
+	'British Columbia': 'BC',
+	'Manitoba': 'MB',
+	'New Brunswick': 'NB',
+	'Newfoundland and Labrador': 'NL',
+	'Northwest Territories': 'NT',
+	'Nova Scotia': 'NS',
+	'Nunavut': 'NU',
+	'Ontario': 'ON',
+	'Prince Edward Island': 'PE',
+	'Quebec': 'QC',
+	'Saskatchewan': 'SK',
+	'Yukon': 'YT',
+
+	/* US States/Territories */
+	'Alabama': 'AL',
+	'Alaska': 'AK',
+	'Arizona': 'AZ',
+	'Arkansas': 'AR',
+	'California': 'CA',
+	'Colorado': 'CO',
+	'Connecticut': 'CT',
+	'Delaware': 'DE',
+	'Florida': 'FL',
+	'Georgia': 'GA',
+	'Hawaii': 'HI',
+	'Idaho': 'ID',
+	'Illinois': 'IL',
+	'Indiana': 'IN',
+	'Iowa': 'IA',
+	'Kansas': 'KS',
+	'Kentucky': 'KY',
+	'Louisiana': 'LA',
+	'Maine': 'ME',
+	'Maryland': 'MD',
+	'Massachusetts': 'MA',
+	'Michigan': 'MI',
+	'Minnesota': 'MN',
+	'Mississippi': 'MS',
+	'Missouri': 'MO',
+	'Montana': 'MT',
+	'Nebraska': 'NE',
+	'Nevada': 'NV',
+	'New Hampshire': 'NH',
+	'New Jersey': 'NJ',
+	'New Mexico': 'NM',
+	'New York': 'NY',
+	'North Carolina': 'NC',
+	'North Dakota': 'ND',
+	'Ohio': 'OH',
+	'Oklahoma': 'OK',
+	'Oregon': 'OR',
+	'Pennsylvania': 'PA',
+	'Rhode Island': 'RI',
+	'South Carolina': 'SC',
+	'South Dakota': 'SD',
+	'Tennessee': 'TN',
+	'Texas': 'TX',
+	'Utah': 'UT',
+	'Vermont': 'VT',
+	'Virginia': 'VA',
+	'Washington': 'WA',
+	'West Virginia': 'WV',
+	'Wisconsin': 'WI',
+	'Wyoming': 'WY',
+	'District of Columbia': 'DC',
+	'Puerto Rico': 'PR',
+
+});
+
+</script>

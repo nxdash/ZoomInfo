@@ -1,0 +1,119 @@
+<script>
+/* FormComplete - Normalization Utility Script */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.normalize = (function(){
+
+	var version = 3, normalize = [], contexts = [], mappedDataTypes = [];
+	
+	/* Public method to set Normalization rules. Rules can be object with key+value pairs or function which returns normalizaed value. */
+	function set(dataType, rules) {
+		if (normalize[dataType]) {console.warn('Normalize rule replaced with new rule for data type:', dataType)}
+		normalize[dataType] = rules
+	}
+
+	function updateField(field, dataType, fieldValue) {
+		
+		try {
+
+			/* If function is set, run it passing in field and value as arguments, otherwise try to find new value, and if not found and fallback value defined, return that otherwise return empty string. */
+			var fieldValueNew = typeof normalize[dataType] === 'function' ? normalize[dataType]({field, fieldValue}) : normalize[dataType][fieldValue] || normalize[dataType]['*'] || '';
+
+			/* If a normalized value is not defined or option not found then set enrich to false. */
+			var enrich = !(!fieldValueNew || (field.nodeName === 'SELECT' && !field.querySelector('option[value="' + fieldValueNew + '"]')));
+
+			/* Get field container, if used. */
+			var fieldContainer = field.closest('[data-zi-field-enriched]');
+
+		} catch (e) {console.error('An error occured.\n', {field, dataType, fieldValue})}
+
+		/* Hide or show field container or field. */
+		(fieldContainer || field).style.display = (enrich ? 'none' : '');
+
+		/* Update ZI attribute on field and if used, the field container. */
+		field.setAttribute('data-zi-input-enriched', enrich);
+		if (fieldContainer) {fieldContainer.setAttribute('data-zi-field-enriched', enrich)}
+
+		field.value = fieldValueNew ? fieldValueNew : ''
+
+	}
+
+	/* Public method to aid in configuration; Call through Console to get table of data types and coresponding details. */
+	function getMappedDataTypes() {
+		console.info('FormComplete Mapped Fields:');
+		console.table(mappedDataTypes.map(function(field) {
+			return {
+				DataType: field,
+				IsNormalized: !!normalize[field],
+				DefaultValue: normalize[field] && normalize[field]['*'] ? normalize[field]['*'] : '-'
+			}
+		}))
+	}
+
+	try {
+
+		/* Store onReady callback if defined and define a new callback. */
+		var onReadyClone = window._zi_fc.onReady;
+		window._zi_fc.onReady = function(data) {
+
+			/* If onReady was defined, run first. */
+			if (typeof onReadyClone === 'function') {onReadyClone.bind(this)(data)}
+
+			/* Push all data types used in mapping to mappedDataTypes for easier configuration. */
+			this.inputs.forEach(function(i) {mappedDataTypes.push(i.mappedField)});
+
+			/* Update contexts to include only locations where enriched forms reside. */
+			contexts = [document];
+			document.querySelectorAll('iframe:not([src]), iframe[src=""]').forEach(function(el){
+				try {var context = el.contentDocument || el.contentWindow.document;context.querySelector('[data-zi-mapped-form]') && contexts.push(context)} catch {}
+			})
+
+		};
+		
+		/* Store onMatch callback if defined and define a new callback. */
+		var onMatchClone = window._zi_fc.onMatch;
+		window._zi_fc.onMatch = function(data) {
+			
+			var self = this;
+
+			/* If onMatch was defined, run first. */
+			if (typeof onMatchClone === 'function') {onMatchClone.bind(this)(data)}
+
+			/* Locate all instances of form and confirm enrichment occured. */
+			contexts.forEach(function(context){
+				
+				/* Does form exist? */
+				var form = context.querySelector(self.selector);
+				if (!form) {return}
+			
+				/* Iterate over each field and value returned by onMatch callback. */
+				Object.keys(data).forEach(function(fieldName) {
+
+					/* Locate field and if not found or user provided their own value, do not normalize. */
+					var field = form.querySelector('[name="' + fieldName + '"]');
+					if (!field || field.hasAttribute('data-hasusertyped')) {return}
+
+					/* Determine data type by field name and check if normalization is set. */
+					var dataType = (self.inputs.find(function(i) {return i.nameAttr === fieldName})).mappedField;
+					if (!normalize[dataType]) {return}
+
+					/* Update field. */
+					updateField(field, dataType, data[fieldName])
+
+				})
+
+			})
+
+		}
+
+	} catch (e) {console.error('FormComplete utility script encountered an issue...\n', e)}
+
+	return {
+		version: version,
+		normalize: normalize,
+		getMappedDataTypes: getMappedDataTypes,
+		set: set
+	}
+
+})();
+</script>
