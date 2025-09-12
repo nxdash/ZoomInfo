@@ -1,0 +1,45 @@
+<script type="text/javascript" async="true">
+/* WebSights - Website Personalization Utility Script */
+window._zi_ws = window._zi_ws || {};
+window._zi_ws.utility = window._zi_ws.utility || {};
+window._zi_ws.utility.personalize = (async function() {
+
+	/* WebSight Decryption Key (Leave empty if not using data encryption) */
+	var key = '';
+
+	/* Load Crypto Library - ES6 JS now supports crypto methods in browser, though this library should support older browsers. */
+	function loadCryptoJS() {
+		return new Promise(function (resolve, reject) {
+			var script = document.createElement('script');
+			script.src = 'https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.0.0/crypto-js.min.js';
+			script.onload = function () { resolve() };
+			script.onerror = function () { reject(new Error('Failed to load CryptoJS script')) };
+			document.head.appendChild(script);
+		})
+	}
+
+	/* Return Decrypted WebSight Data */
+    async function decrypt(data) {
+        await loadCryptoJS();
+        var decryptedData = CryptoJS.AES.decrypt( {ciphertext:CryptoJS.enc.Base64.parse(data)}, CryptoJS.enc.Utf8.parse(key), {mode:CryptoJS.mode.ECB} );
+        return JSON.parse(decryptedData.toString(CryptoJS.enc.Utf8))
+    }
+
+	/* WebSight Persionalization Callback */
+    window._zi_ws.wsVisitorInfo = async function(response) {
+
+		// Was data captured?
+        if (response.status !== 'success' || !response.ziDetails) return;
+
+		// Get data and decrypt if needed.
+        var data = typeof response.ziDetails === 'string' ? await decrypt(response.ziDetails) : response.ziDetails;
+
+		// Write data to console.
+        console.info('VisitorInfo Received', data);
+
+    }
+	
+	return {version:1}
+
+})();
+</script>
