@@ -8,13 +8,14 @@ window._zi_fc.utility.react = (function(){
 		selectField: '.react-select__input',
 		selectFieldPlaceholder: '.react-select__single-value',
 		selectFieldController: '.react-select__control',
+		formContainerWithID: 'section[data-codename]',
 	};
 	
 	function init() {
 		
 		/* Add ID to form if not already defined. */
 		document.querySelectorAll('form').forEach(function(formEl){
-			var container = formEl.closest('section[data-codename]');
+			var container = formEl.closest(selector.formContainerWithID);
 			if (formEl.hasAttribute('id') || !container) {return}
 			formEl.setAttribute('id', container.getAttribute('data-codename'))
 		});
@@ -77,4 +78,5 @@ window._zi_fc.utility.react = (function(){
 	}
 
 })();
+
 </script>
