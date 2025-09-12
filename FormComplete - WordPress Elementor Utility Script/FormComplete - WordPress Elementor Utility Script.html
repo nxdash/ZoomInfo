@@ -1,0 +1,20 @@
+<script>
+/* FormComplete - WordPress Elementor Utility Script */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.elementor = (function() {
+
+	try {
+
+		jQuery(function($){
+			$(document).on('submit_success',function(){
+				window._zi_fc.fcTriggerSubmit()
+			})
+		})
+
+	} catch(e){ console.error('FormComplete Utility Script Error:',e) }
+
+	return {version: 1}
+
+})();
+</script>
