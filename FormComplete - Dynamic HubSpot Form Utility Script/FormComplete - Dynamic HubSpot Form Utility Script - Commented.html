@@ -1,0 +1,14 @@
+<script>
+/* FormComplete - HubSpot Utility Script */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.hubspot = (function() {
+   var delay = 500, timer;
+   window.addEventListener('message', function(e) {
+      if (e.data.type != 'hsFormCallback' || e.data.eventName != 'onFormReady') {return}
+      clearTimeout(timer);
+      timer = setTimeout(function() {window._zi_fc && window._zi_fc.fcRetrigger && window._zi_fc.fcRetrigger()}, delay);
+   });
+   return { version: 2 };
+})();
+</script>
