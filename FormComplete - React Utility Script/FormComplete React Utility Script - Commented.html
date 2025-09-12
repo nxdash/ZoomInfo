@@ -1,0 +1,80 @@
+<script>
+/* FormComplete React Utility Script Example */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.react = (function(){
+	
+	var selector = {
+		selectField: '.react-select__input',
+		selectFieldPlaceholder: '.react-select__single-value',
+		selectFieldController: '.react-select__control',
+	};
+	
+	function init() {
+		
+		/* Add ID to form if not already defined. */
+		document.querySelectorAll('form').forEach(function(formEl){
+			var container = formEl.closest('section[data-codename]');
+			if (formEl.hasAttribute('id') || !container) {return}
+			formEl.setAttribute('id', container.getAttribute('data-codename'))
+		});
+
+		/* Reinitialize FormComplete to attach to mapped forms. Retry up to 8 times until FormComplete is loaded. */
+		var attempts = 0, maxAttempts = 8, attemptDelay = 500, reinit = setInterval(function() {
+			(typeof window._zi_fc.fcRetrigger === 'function')
+				? (clearInterval(reinit), window._zi_fc.fcRetrigger()) 
+				: (++attempts >= maxAttempts && clearInterval(reinit))
+		}, attemptDelay)
+
+	}
+
+	try {
+
+		/* Lazy-load initialize utility script. */
+		document.readyState === 'complete' ? init() : window.addEventListener('load', function() {init()});
+
+		/* Store onMatch callback logic (if defined) and define a new callback. */
+		var onMatchClone = window._zi_fc.onMatch;
+		window._zi_fc.onMatch = function(data) {
+
+			/* Run onMatch clone first. */
+			if (typeof onMatchClone === 'function') {onMatchClone.bind(this)(data)}
+			
+			/* Iterate over each FormComplete mapped field. */
+			this.inputs.forEach(function(input) {
+				
+				/* Skip email field. */
+				if (input.mappedField == 'email') {return}
+
+				/* Locate and update field value. */
+				var field = document.querySelector('input[name="' + input.nameAttr + '"]');
+				if (!field) {return}
+				field.value = data[input.nameAttr] || '';
+
+				/* Update field state. */
+				field.dispatchEvent(new Event('change', { bubbles: true }));
+
+				/* Locate and update picklist field controller and placeholder if present. Selectors may require modifications to match form structure / class names.  */
+				var fieldControl = field.parentElement.querySelector(selector.selectFieldController);
+				if (!fieldControl) {return}
+				var placeholder = fieldControl.querySelector(selector.selectFieldPlaceholder);
+				if (placeholder) {placeholder.innerHTML = field.value}
+
+				/* Clear value from select element as it is used for handling UI only. Selector may vary for picklist hidden field element. */
+				var selectField = fieldControl.querySelector(selector.selectField);
+				if (!selectField) {return}
+				selectField.value = '';
+
+			})
+
+		}
+
+	} catch (err) {console.error('A FormComplete Utility Error occured:\n', err)}
+	
+	return {
+		version: 1,
+		init: init
+	}
+
+})();
+</script>
