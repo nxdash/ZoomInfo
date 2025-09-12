@@ -22,6 +22,6 @@ Each folder contains:
 
 ---
 
-##Utility Script Disclaimer
+## Utility Script Disclaimer
 The scripts and related materials made available herein (the “Materials”) are provided by ZoomInfo solely as examples to assist developers in building custom solutions that may interact with ZoomInfo products. The Materials are provided “AS IS” and on an “AS AVAILABLE” basis, without warranty of any kind, whether express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, non-infringement, or that the Materials will function without error or interruption. To the maximum extent permitted by law, in no event shall ZoomInfo or any of its affiliates be liable for any claim, damages, losses, or other liability relating to the use of the Materials.
 Use of the Materials is entirely at your own risk. You are solely responsible for all testing, validation, and any modification required for your specific environment. ZoomInfo has no obligation to provide maintenance, support, or updates for the Materials.
