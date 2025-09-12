@@ -1,0 +1,37 @@
+<script>
+/* ZI Script - CookieYes Utility Script */
+window.zitag = window.zitag || {};
+window.zitag.utility = window.zitag.utility || {};
+window.zitag.utility.cookieyes=(function( key, requiredCategories, products ){
+
+	var ran = 0;/* Ensures the ZI Script only runs once. */
+	window.ZIProjectKey = key;
+	window.ZIWhiteList = products || null;/* Whitelist variable can be used to limit which products run when consent is received. Possible array values: websights, formcomplete, chat, schedule. Case sensitive! */
+
+	/* This method will initialize the ZI Script. */
+	function init() {
+		var zi=document.createElement('script');(zi.type='text/javascript'),(zi.async=true),(zi.src=(function(_DLK,_hE){var _eN='';for(var _l0=0;_l0<_DLK.length;_l0++){_hE>9;var _iZ=_DLK[_l0].charCodeAt();_iZ-=_hE;_iZ+=61;_iZ%=94;_eN==_eN;_iZ!=_l0;_iZ+=33;_eN+=String.fromCharCode(_iZ)}return _eN})(atob('a3d3c3Y9MjJtdjF9bDB2ZnVsc3d2MWZycDJ9bDB3ZGoxbXY='),3));
+		document.head.appendChild(zi)
+	}
+
+	/* Review the consent preferences selected by your site visitor to determine if the ZI Script can run. */
+	function onConsent(){
+		if (ran) {return}
+		var cats = ( getCkyConsent() || {} ).categories;
+		if (!cats) {return}
+		for ( var i = 0; i < requiredCategories.length; i++ ) { if(!cats[requiredCategories[i]]) return }
+		ran = 1;
+		init();
+	}
+
+	/* Listen for when CookieYes is ready to review consent preferences, if previously defined by site visitor. */
+	document.addEventListener('cookieyes_banner_load',onConsent);
+	
+	/* Listen for changes to consent. */
+	document.addEventListener('cookieyes_consent_update',onConsent);
+	
+	return {version:1}
+
+/* Define your ZI Project Key (we'll provide this), white categories must be approved to run the ZI Script, and optionally define which products to run. */ 
+})('YOUR_ZI_PROJECT_KEY_HERE', [ 'performance', 'advertisement', 'analytics' ], []);
+</script>
