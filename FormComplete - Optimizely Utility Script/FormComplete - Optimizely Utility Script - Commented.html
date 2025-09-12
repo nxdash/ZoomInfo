@@ -1,0 +1,58 @@
+<script>
+/* FormComplete Utility Script for Optimizely - Version 1.2 */
+
+/* Define FormComplete objects. */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.optimizely = (function() {
+
+	try {
+	
+		/* Make copy of onReady, if defined. */
+		var originalOnReady = window._zi_fc.onReady;
+		
+		/* Define new onReady callback to pass data to utility script. */
+		window._zi_fc.onReady = function(data) {
+			
+			/* Run original onReady callbacks, if defined. */
+			if (typeof originalOnReady === 'function') {originalOnReady(data)}
+			
+			/* Delay running Optimizely onReady to allow FormComplete to append data-zi-mapped form attribute. */
+			setTimeout(window._zi_fc.utility.optimizely.onReady, 500);
+
+		}
+
+	/* Catch any errors and write to console. */
+	} catch (err) {console.error('FormComplete utility script encountered an error.', err)}
+
+	return {
+
+		version: 1.2,
+		onReady: function() {
+
+			try {
+
+				/* Select all FormComplete mapped forms. */
+				document.querySelectorAll('.EPiServerForms[data-zi-mapped-form]').forEach(function(formNode){
+					
+					/* Generate form selector value */
+					var selector = '.EPiServerForms#' + formNode.id;
+					
+					/* Attach the 'formSubmitted' event listener to each form through epiforms. */
+					$$epiforms(selector).on('formsSubmitted', function (e) {
+					
+						/* When this event occurs, run FormComplete's fcTriggerSubmit method to ensure submissions are not marked as abandoned. */
+						window._zi_fc.fcTriggerSubmit()
+
+					})
+
+				})
+				
+			} catch (err) {console.error('FormComplete utility script encountered an error.', err)}
+			
+		}
+	
+	}
+
+})();
+</script>

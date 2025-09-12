@@ -1,0 +1,4 @@
+<script>
+/* FormComplete Utility Script for Optimizely - Version 1.2 */
+window._zi_fc = window._zi_fc||{};window._zi_fc.utility=window._zi_fc.utility||{};window._zi_fc.utility.optimizely=(function(){try{var o=window._zi_fc.onReady;window._zi_fc.onReady=function(d){if(typeof o==='function'){o(d)} setTimeout(window._zi_fc.utility.optimizely.onReady,500)}}catch(e){console.error('FormComplete utility script encountered an error.',e)} return {version:1.2,onReady:function(){try{document.querySelectorAll('.EPiServerForms[data-zi-mapped-form]').forEach(function(formNode){$$epiforms('.EPiServerForms#'+formNode.id).on('formsSubmitted',function(e){window._zi_fc.fcTriggerSubmit()})})}catch(e){console.error('FormComplete utility script encountered an error.',e)}}}})();
+</script>
