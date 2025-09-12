@@ -1,0 +1,34 @@
+<script>
+/* FormComplete - Jotform Utility Script v2 */
+
+/* Ensure _zi_fc object exists and define jotform method. */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.jotform = (function() {
+
+	/* Method to load ZoomInfo script form ID and field names. */
+	function readyFrames(key, zitag) {
+
+		/* Ready all sourceless iFrames. */
+		document.querySelectorAll('iframe:not([src]), iframe[src=""]').forEach(function(iframe){
+			iframe.contentWindow['ZIProjectKey'] = key;
+			iframe.contentDocument.head.appendChild(zitag)
+		});
+
+	}
+
+	try {
+	
+		/* Ensure ZoomInfo script present on site and variables are defined. */
+		if (!window.ZIProjectKey) {throw 'Missing key.\nEnsure ZoomInfo script is added to site.'}
+		if (!window.zi || typeof window.zi != 'object') {throw 'Missing ZoomInfo script.\nIs the zi variable being overriden or out of scope?'}
+
+		/* Ready all sourceless iframes. */
+		readyFrames(window.ZIProjectKey, window.zi);
+		
+	} catch (err) {console.error('FormComplete utility script encountered an error:', err)}
+	
+	return {version: 2}
+
+})();
+</script>
