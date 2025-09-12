@@ -1,0 +1,86 @@
+<script>
+/* FormComplete - NeverBounce Utility Script v3 */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.neverbounce = (function() {
+
+	var debouncer;
+
+	/* Initialize - FormComplete onReady callback occured. */
+	function init(settings) {
+		
+		var emailSelector = 'input[name="'+getFieldNameByType(settings, 'email')+'"]';
+		var neverbounceSelector = 'input[name="'+getFieldNameByType(settings, 'nbStatus')+'"]';
+
+		/* Get all contexts where form could reside. */
+		var contexts = [document];
+		document.querySelectorAll('iframe:not([src]), iframe[src=""]').forEach(function(iframeNode){
+			try {contexts.push(iframeNode.contentDocument || iframeNode.contentWindow.document)} catch {}
+		});
+
+		/* Add observers to any email fields in readied forms that are not already being observed. Lastly, set attribute so extra observers are not added and define the nbStatus field name. */
+		contexts.forEach(function(context){
+			context.querySelectorAll(settings.selector).forEach(function(form){
+				if (form.querySelector('input[data-zi-neverbounce-field]')) {return}
+				createObserver(form.querySelector(emailSelector));
+				form.querySelector(neverbounceSelector).setAttribute('data-zi-neverbounce-field','');
+			})
+		})
+
+	}
+	
+	/* Get a field name by field type as defined in FormComplete mapping settings. */
+	function getFieldNameByType(settings, fieldType) {
+		return (settings.inputs.find(function(input) {return input.mappedField === fieldType})).nameAttr
+	}
+
+	/* Watch for changes on the email field's data-zi-neverbounce-status attribute. */
+	function createObserver(target) {
+		if (!target) {return}
+		var observer = new MutationObserver(function (mutations) {
+			for (var i = 0; i < mutations.length; i++) {
+				if (mutations[i].type !== 'attributes' || mutations[i].attributeName !== 'data-zi-neverbounce-status' || !mutations[i].target.getAttribute('data-zi-neverbounce-status')) {return}
+				setStatus(mutations[i])
+			}
+		});
+		observer.observe( target, {attributes:true} );
+	}
+
+	/* Update NeverBounce Status field. */
+	function setStatus(mutation) {
+
+		/* Locate form where email mutation occurred. */
+		var formNode = mutation.target.closest("[data-zi-mapped-form]");
+
+		/* Locate NeverBounce field within form. */
+		var nbField = formNode.querySelector('[data-zi-neverbounce-field]');
+		if (!nbField) {return}
+		
+		/* Get and set NeverBounce Status within form and log status. */
+		nbField.value = window._zi_fc.utility.neverbounce.status = mutation.target.getAttribute('data-zi-neverbounce-status');		
+		
+		/* Dispatch neverbounce-updated event on form with debouncer. */
+		clearTimeout(debouncer);
+		debouncer = setTimeout(function() {
+			document.dispatchEvent(new CustomEvent('neverbounce-updated', { detail: { status: nbField.value, emailField: mutation.target } }))
+		}, 500);
+
+	}
+
+	try {
+		/* Listen for onReady callback to initialize NeverBounce Utility script. */
+		var onReadyClone = window._zi_fc.onReady;
+		window._zi_fc.onReady = function(data) {
+			if (typeof onReadyClone === 'function') {onReadyClone.bind(this)(data)}
+			window._zi_fc.utility.neverbounce.init(this)
+		}
+	} catch {}
+	
+	return {
+		version: 3,
+		status: 'Not defined',
+		init: init,
+	}
+
+})();
+</script>
