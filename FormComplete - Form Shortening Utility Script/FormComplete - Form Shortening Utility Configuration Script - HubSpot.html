@@ -1,0 +1,16 @@
+<script>
+/* FormComplete - Form Shortening Utility Configuration Script v4*/
+
+window._zi_fc.utility.formShortening.set('defaultConfig', {
+	'fieldColumnSelector': 'div[class *= "hs-form-field"]',
+	'fallbackTimeout': 4000,
+});
+
+window._zi_fc.utility.formShortening.set('https://example.com/example/', {
+	'formSelector': "form[data-form-id='ID_GOES_HERE']",
+	'fieldNames': ['firstname', 'lastname', 'company', 'jobtitle'],
+});
+
+/* Initialize utility script. */
+window._zi_fc.utility.formShortening.init();
+</script>
