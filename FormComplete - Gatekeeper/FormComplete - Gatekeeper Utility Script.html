@@ -1,0 +1,90 @@
+<script type="text/javascript">
+/* FormComplete - Gatekeeper Utility Script v1 */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.gatekeeper = (function(){
+
+	var emailSelector = '';/* Leave empty for auto-detect. */
+	var endpoint = '';/* Leave empty to use basic implementation. */
+	var enrichOnFailure = true;/* If endpoint is unavailable or returns an unexpected value, allow enrichment? */
+	var domainBlacklist = [/* Basic implementation. Define domains to blacklist - These domains will not be enriched. */
+		'bad-domains-here.com',
+		'bad-domains-here.com',
+		'bad-domains-here.com',
+	];
+	var updateDelay = 500;/* Total millisecond delay between keystrokes prior to inspecting email. */
+	var errorMessage = 'FormComplete utility script encountered an issue...';
+
+	async function isEmailAllowed(emailAddress) {
+		var emailDomain = (emailAddress.split('@')[1] || '').toLowerCase();/* Extract domain, if present. */
+		if (!emailDomain || isEmailFormatValid(emailAddress) === false || await isBlacklisted(emailDomain)) {return false}/* If domain not present, email format invalid, or domain is blacklisted, stop. */
+		return true /* If valid email and domain is not blacklisted, return true. */
+	}
+
+	function isEmailFormatValid(emailAddress) {
+		return /^(?![_.])([a-z0-9._%+-]+)@([a-z0-9.-]+)\.([a-z]{2,})$/i.test(emailAddress)
+	}
+	
+	async function isBlacklisted(emailDomain) {
+		
+		if (!endpoint) {return domainBlacklist.includes(emailDomain)}/* Basic implementation. Comment out or remove this line if using endpoint. */
+
+		try {
+			var response = await fetch(endpoint, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ domain: domain })
+			});
+			var result = await response.json();
+			return typeof result === 'boolean' ? result : Promise.reject('Invalid response format');
+		} catch (e) {
+			console.error(errorMessage, e);/* Write errors to console. */
+			return enrichOnFailure;/*  */
+		}
+		
+	}
+
+	function enrichForm(emailField) {
+		var form = emailField.closest('[data-zi-mapped-form]');/* Locate the form the email field resides in. */
+		if (!form) {return}/* If form is not found, stop. ZI attribute is used so this will only pass the value when FormComplete is attached to form. */
+		var ziField = form.querySelector('input[name="zi_email_gatekeeper"]');/* Locate ZI email field. */
+		if (!ziField) {return} /* If ZI email field not present, stop. */
+		ziField.value = emailField.value;/* Pass the value to the hidden ZI email field to trigger enrichment. */
+		ziField.dispatchEvent(new InputEvent('input'));/* Dispatch Input event to trigger enrichment. */
+	}
+
+	function init() {
+		try {
+			var contexts = [document];document.querySelectorAll('iframe:not([src]), iframe[src=""]').forEach(function(iframeNode){contexts.push(iframeNode.contentDocument || iframeNode.contentWindow.document)});/* Get all contexts where forms could reside. */
+			contexts.forEach(function(context){/* For each context... */
+				context.querySelectorAll('form').forEach(function(form){/* Locate all forms... */
+					if (form.hasAttribute('data-zi-gatekeeper')) {return} /* If Gatekeeper previously attached, skip. */
+					var emailField = form.querySelector((emailSelector || 'input[type="email"], input[name*="email"], input[name*="Email"]'));/* Locate email field in form by emailSelector OR by auto-detect selectors. */
+					if (!emailField) {return} /* If email field does not exist, skip. */
+					['input', 'keyup'].forEach(function(i){/* For each event type... */
+						emailField.addEventListener(i, function(e){/* Add an event listener on the email field... */
+							clearTimeout(window._zi_fc.utility.gatekeeper.debounce);/* ...that stops any pending call to emailUpdatedEvent, */
+							window._zi_fc.utility.gatekeeper.debounce = setTimeout(async function() {
+								if (await isEmailAllowed(e.target.value) === true){enrichForm(e.target)}
+							}, updateDelay);/* then defines a new debouncer timer to run emailUpdatedEvent to prevent spamming calls to this method. */
+						}, true)/* Run the event in Capture phase. */
+					});
+					form.appendChild(Object.assign(document.createElement('input'), {type: 'hidden', name: 'zi_email_gatekeeper'}));/* Add a hidden email field called "zi_email_gatekeeper" each form. */
+					form.setAttribute('data-zi-gatekeeper', '');/* Add Gatekeeper attribute to form to prevent reinitialization. */
+				})
+			})
+		} catch (e) {console.error(errorMessage, e)}/* Write errors to console. */
+	}
+
+	document.readyState === 'complete'?init():window.addEventListener('load', function(){init()});/* Initialize on page load event. */
+
+	return {
+		version: 1,
+		init: init,
+		isEmailAllowed: isEmailAllowed,
+		settings: {emailSelector, endpoint, enrichOnFailure, domainBlacklist, updateDelay},
+		debounce:''
+	}
+
+})();
+</script>
