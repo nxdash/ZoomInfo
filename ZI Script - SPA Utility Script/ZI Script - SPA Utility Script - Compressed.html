@@ -1,0 +1,4 @@
+<script>
+/* ZI Script - SPA Utility Script v2 */
+window.zitag=window.zitag||{},window.zitag.utility=window.zitag.utility||{},window.zitag.utility.spa=function(){function t(){window.ZIWhiteList=["websights"];try{window.zitag.GetListOfEntitlements()}catch(t){console.error("Failed to reinit WebSights.",t)}try{window._zi_fc.fcRetrigger()}catch(t){console.error("Failed to reinit FormComplete.",t)}}window.addEventListener("popstate",(function(){t()}));var i=history.pushState;return history.pushState=function(o,e,n){try{i.apply(this,arguments)}catch(t){console.error(t)}t()},{version:2,reinit:t}}();
+</script>

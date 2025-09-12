@@ -1,0 +1,31 @@
+<script>
+/* ZI Script - SPA Utility Script v2 */
+window.zitag = window.zitag || {};
+window.zitag.utility = window.zitag.utility || {};
+window.zitag.utility.spa = (function(){
+
+    function reinit() {
+
+        /* Reload WebSights only. */
+        window.ZIWhiteList = ['websights'];
+        try {window.zitag.GetListOfEntitlements()} catch (e) {console.error('Failed to reinit WebSights.', e)}
+
+        /* Reinitialize FormComplete */
+        try {window._zi_fc.fcRetrigger()} catch (e) {console.error('Failed to reinit FormComplete.', e)}
+
+    }
+
+	/* Create listener for History API's popstate event. */
+	window.addEventListener('popstate', function() {reinit()});
+
+	/* Create clone of pushState to prevent overwritting any existing functionality. */
+	var pushStateClone = history.pushState;
+	history.pushState = function(state, title, url) {
+		try {pushStateClone.apply(this, arguments)} catch (e) {console.error(e)}
+		reinit();
+	}
+
+	return {version:2, reinit:reinit}
+
+})();
+</script>
