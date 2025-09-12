@@ -1,0 +1,97 @@
+<script>
+/* FormComplete - Enrich By Domain Utility Script */
+window._zi_fc = window._zi_fc || {};
+window._zi_fc.utility = window._zi_fc.utility || {};
+window._zi_fc.utility.enrichByDomain = (function(configs){
+	
+	/* Main Properties. */
+	var visibleEmailName = configs.visibleEmailName;
+	var hiddenEmailName = configs.hiddenEmailName;
+    var visibleEmailSelector = 'input[name="' + visibleEmailName + '"]';
+	var	hiddenEmailSelector = 'input[name="' + hiddenEmailName + '"]';
+	var debouncer, uid = Math.floor(Math.random() * 1000000);
+	
+	/* Add hidden email field to map in FormComplete as Required Email field. */
+	function init() {
+
+    	getForms('form').forEach(function(form){
+            if (!form.querySelector(visibleEmailSelector) || form.querySelector(hiddenEmailSelector) ) {return}
+			var input=document.createElement('input'); input.type = 'hidden'; input.name = hiddenEmailName; form.appendChild(input);
+		});
+
+		/* Clone any existing onReady callback logic to prevent overriding. */
+		var onReadyClone = window._zi_fc.onReady;
+		window._zi_fc.onReady = function(data) {
+			if (typeof onReadyClone === 'function') {onReadyClone.bind(this)(data)}
+			onReady(this)
+		}
+
+	}
+	
+	/* When FormComplete attaches to form, attach event listeners to visible email field. */
+	function onReady(settings) {
+		
+		getForms(settings.selector).forEach(function(form){
+
+			/* Only ready each form once. */
+			if (form.getAttribute('data-zi-enrichbydomain')) {return}
+			form.setAttribute('data-zi-enrichbydomain', '');
+
+			/* Locate the visible email field in form or skip. */
+			var visibleEmail = form.querySelector(visibleEmailSelector);
+			if (!visibleEmail) {return}
+
+			/* Apply listeners to visible email field with debouncer. */
+			['input', 'keyup', 'change'].forEach(function(t) {
+				visibleEmail.addEventListener(t, function (e) {
+					clearTimeout(debouncer);
+					debouncer = setTimeout(function() {onEmailUpdate(e)}, 10)
+				})
+			})
+
+		})
+
+	}
+
+	/* When the visible email field is updated update the hidden email field with redacted email address and enrich form. */
+	function onEmailUpdate(e) {
+			
+		try {
+			
+			/* Get domain from visible email field, locate form and hidden field. If any items are missing, stop. */
+			var domain = ((e.target.value || '').split('@')[1] || '');
+			if (!domain) {return}
+			var form = e.target.closest('[data-zi-mapped-form]');
+			if (!form) {return}
+			var hiddenEmail = form.querySelector(hiddenEmailSelector);
+			if (!hiddenEmail) {return}
+
+			/* Generate redacted email address; UID appended to avoid analytic issues. Update the hidden email field and dispatch input event to trigger enrichment. */
+			var redactedEmail = 'redacted_' + uid + '@' + domain;
+			hiddenEmail.value = redactedEmail;
+			var event = document.createEvent('Event'); event.initEvent('input', true, false); hiddenEmail.dispatchEvent(event);
+
+			window._zi_fc.utility.enrichByDomain.debug = {lastRedactedEmail: redactedEmail};
+
+		} catch (err) {console.error('A FormComplete Utility error occured.\n', err)}
+
+	}
+
+	/* Returns all form elements by selector in all contexts. */
+	function getForms(selector) {
+		var forms = [], contexts = [document].concat([].slice.call(document.querySelectorAll('iframe:not([src]), iframe[src=""]')).map(function(e){ return e.contentDocument || e.contentWindow.document }));
+		contexts.forEach(function(context) { try { [].slice.call(context.querySelectorAll(selector)).forEach(function(form) { forms.push(form) }) } catch (err) {} });
+		return forms
+	}
+
+	/* Lazy-load utility script. Ensure form and visible email field are present. */
+	document.readyState === 'complete' ? init() : window.addEventListener('load', function () {init()});
+
+	return {version:1, init:init, debug:{}}
+
+})({
+	/* Define your visible and hidden field names below. */
+	visibleEmailName: 'Email',
+	hiddenEmailName: 'formCompleteEmail'
+});
+</script>
